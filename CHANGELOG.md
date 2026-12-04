@@ -1,9 +1,5 @@
 # Changelog
 
-## 0.1.0-beta.4
-
-- Support optional STS session duration in seconds. Omit it to keep the PAM default.
-
 ## 0.1.0-beta.3
 
 - Include this adapter repository name and build version in PAM STS User-Agent headers.
