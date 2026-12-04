@@ -9,7 +9,7 @@
 支持 Node.js 20、22、24，JavaScript CommonJS/ESM 以及 TypeScript 4.7 及以上版本。本 SDK 用于 Node.js，不用于浏览器。请以 npm registry 中的实际可用版本为准；评估尚未发布的版本时，使用提供的安装包归档。
 
 ```sh
-npm install @cloud-idaas/core-sdk@0.1.0-beta.4 @cloud-idaas/akless-tencent-adapter@0.1.0-beta.5
+npm install @cloud-idaas/core-sdk@0.1.1-beta.0 @cloud-idaas/akless-tencent-adapter@0.1.1-beta.0
 ```
 
 ## 使用

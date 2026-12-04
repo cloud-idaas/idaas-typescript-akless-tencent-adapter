@@ -9,7 +9,7 @@ Use IDaaS PAM temporary credentials with the Tencent Cloud SDK and COS.
 Supports Node.js 20, 22, and 24, JavaScript CommonJS/ESM, and TypeScript 4.7 or later. This is a Node.js SDK, not a browser SDK. Check your registry for available beta versions; use a provided package archive when evaluating an unreleased version.
 
 ```sh
-npm install @cloud-idaas/core-sdk@0.1.0-beta.4 @cloud-idaas/akless-tencent-adapter@0.1.0-beta.5
+npm install @cloud-idaas/core-sdk@0.1.1-beta.0 @cloud-idaas/akless-tencent-adapter@0.1.1-beta.0
 ```
 
 ## Usage

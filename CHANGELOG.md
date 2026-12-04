@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1-beta.0 (Unreleased)
+
+- Use Core SDK and PAM Client 0.1.1-beta.0.
+
 ## 0.1.0-beta.5
 
 - Accept Tencent STS responses that provide only `expiredTime` (Unix seconds). When several expiration fields are present, use the earliest.
