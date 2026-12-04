@@ -86,6 +86,7 @@ describe('Automatic npm tag releases', () => {
   it('rejects branch pushes and manual workflow dispatches before publishing', () => {
     const f = fixture();
     for (const change of [
+      { GITHUB_EVENT_NAME: 'pull_request' },
       { GITHUB_EVENT_NAME: 'workflow_dispatch' },
       { GITHUB_REF_TYPE: 'branch' },
       { GITHUB_ACTIONS: 'false' },

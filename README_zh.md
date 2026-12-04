@@ -9,10 +9,12 @@
 支持 Node.js 20、22、24，JavaScript CommonJS/ESM 以及 TypeScript 4.7 及以上版本。本 SDK 用于 Node.js，不用于浏览器。请以 npm registry 中的实际可用版本为准；评估尚未发布的版本时，使用提供的安装包归档。
 
 ```sh
-npm install @cloud-idaas/core-sdk @cloud-idaas/akless-tencent-adapter
+npm install @cloud-idaas/core-sdk@0.1.0-beta.4 @cloud-idaas/akless-tencent-adapter@0.1.0-beta.5
 ```
 
 ## 使用
+
+Factory 的 `durationSeconds` 接受 900–43200 的整数秒数。省略时由 PAM 决定有效期，实际可请求的上限取决于目标角色。 使用默认值时调用 `createTencentCloudCredentialsProvider(roleId)`。PAM 可通过 `accessCredentialExpiresAt`、`tencentCloudStsToken.expiration`（ISO 时间戳）或 `tencentCloudStsToken.expiredTime`（Unix 秒）返回到期时间。多个字段同时存在时，Provider 使用最早的到期时间。
 
 通过 CLOUD_IDAAS_CONFIG_PATH 或 ~/.cloud_idaas/client-config.json 配置 Core，提供 developerApiEndpoint 及已获 PAM 访问授权的身份，并替换示例标识。 将以下 ESM 示例保存为 `example.mjs`，通过 Node.js 运行。CommonJS 使用相同的具名导出和 `require`，异步调用放在 async 函数中。
 
@@ -25,11 +27,15 @@ import {
 
 await IDaaSCredentialProviderFactory.init();
 try {
-  const credential = createTencentCloudCredentialsProvider('role-external-id');
+  const credential = createTencentCloudCredentialsProvider('role-external-id', {
+    durationSeconds: 1800,
+  });
   try {
     await credential.getCredential();
     // Pass credential to new TencentClient({ credential, region: '...' }).
-    const getAuthorization = createTencentCloudCOSCredentialsProvider('role-external-id');
+    const getAuthorization = createTencentCloudCOSCredentialsProvider('role-external-id', {
+      durationSeconds: 1800,
+    });
     try {
       // Pass getAuthorization to new COS({ getAuthorization }).
       // Await all COS requests before closing this callback's provider.

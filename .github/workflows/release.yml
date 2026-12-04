@@ -37,6 +37,13 @@ jobs:
       - name: Prepare verified release candidate
         run: node scripts/release.cjs prepare --directory "$RUNNER_TEMP/npm-release"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: npm-release-verification-log
+          path: ${{ runner.temp }}/npm-release/verify.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: npm-release-candidate
           path: ${{ runner.temp }}/npm-release/
