@@ -4,8 +4,11 @@ import { createTencentCloudCredentialsProvider } from '@cloud-idaas/akless-tence
 async function main() {
   await IDaaSCredentialProviderFactory.init();
   try {
+    // Use 900 to 43200 whole seconds, subject to the target role maximum.
+    // For the PAM default, call createTencentCloudCredentialsProvider(roleId).
     const provider = createTencentCloudCredentialsProvider(
       process.env.IDAAS_ROLE_EXTERNAL_ID || 'role-id',
+      { durationSeconds: 1800 },
     );
     try {
       await provider.getCredential();

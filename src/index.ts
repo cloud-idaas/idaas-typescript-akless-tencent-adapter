@@ -73,14 +73,7 @@ export class IDaaSPamTencentCloudCredentialsProvider extends CachedCloudCredenti
             'Response is missing tencentCloudStsToken',
             'InvalidCredentialResponse',
           );
-        let expiration = credentialExpiration(response, token.expiration);
-        if (token.expiredTime !== undefined) {
-          if (typeof token.expiredTime !== 'number' || !Number.isFinite(token.expiredTime))
-            throw new CredentialException('expiredTime is invalid', 'InvalidExpiration');
-          expiration = Math.min(expiration, token.expiredTime * 1000);
-          if (!Number.isFinite(expiration) || expiration <= Date.now())
-            throw new CredentialException('expiredTime has expired', 'InvalidExpiration');
-        }
+        const expiration = credentialExpiration(response, token.expiration, token.expiredTime);
         return {
           secretId: credentialString(token.tmpSecretId, 'tmpSecretId'),
           secretKey: credentialString(token.tmpSecretKey, 'tmpSecretKey'),

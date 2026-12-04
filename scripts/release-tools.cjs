@@ -26,20 +26,33 @@ function save(file, value) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
 }
+function archiveName(name, version) {
+  return name.slice(1).replace('/', '-') + '-' + version + '.tgz';
+}
 function integrity(file) {
   return 'sha512-' + crypto.createHash('sha512').update(fs.readFileSync(file)).digest('base64');
 }
 function run(command, args, cwd, options = {}) {
-  const result = spawnSync(command, args, {
-    cwd,
-    stdio: options.capture ? 'pipe' : 'inherit',
-    encoding: 'utf8',
-    env: process.env,
-    shell: false,
-  });
+  assert(!(options.logFile && options.capture), 'Choose either logFile or capture');
+  const logFd = options.logFile ? fs.openSync(options.logFile, 'w') : undefined;
+  let stdio = options.capture ? 'pipe' : 'inherit';
+  if (logFd !== undefined) stdio = ['ignore', logFd, logFd];
+  let result;
+  try {
+    result = spawnSync(command, args, {
+      cwd,
+      stdio,
+      encoding: 'utf8',
+      env: process.env,
+      shell: false,
+    });
+  } finally {
+    if (logFd !== undefined) fs.closeSync(logFd);
+  }
+  if (result.error) throw result.error;
   assert(
     result.status === 0,
-    `${command} ${args[0]} failed (${result.status})${options.capture ? ': ' + (result.stdout + result.stderr).slice(-6000) : ''}`,
+    `${command} ${args[0]} failed (${result.status})${options.logFile ? ': see ' + options.logFile : ''}${options.capture ? ': ' + (result.stdout + result.stderr).slice(-6000) : ''}`,
   );
   return options.capture ? result.stdout : '';
 }
@@ -209,7 +222,7 @@ function stage(root, source) {
   for (const [name, version] of Object.entries(pkg.dependencies || {})) {
     if (!name.startsWith(PUBLIC_SCOPE + '/')) continue;
     assert(source, 'Provide the controlled candidate directory');
-    const file = path.join(source, name.slice(1).replace('/', '-') + '-' + version + '.tgz');
+    const file = path.join(source, archiveName(name, version));
     // Historical upstream candidates may predate the English documentation policy.
     // Keep metadata, dependency, and integrity validation strict.
     const { pkg: upstream } = checkArchive(file, PUBLIC_SCOPE, { developerText: false });
@@ -280,6 +293,7 @@ function internal(file, scope, endpoint, destination) {
   }
 }
 module.exports = {
+  archiveName,
   PUBLIC_SCOPE,
   PACKAGES,
   assert,

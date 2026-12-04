@@ -19,7 +19,7 @@ concurrency:
 jobs:
   repository:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -29,8 +29,17 @@ jobs:
         with:
           node-version: 24.3.0
           registry-url: https://registry.npmjs.org
-          package-manager-cache: false
+          cache: npm
       - name: Pin npm
         run: npm install --global npm@11.21.1
       - name: Validate against published upstream packages
-        run: node scripts/validate-ci.cjs
+        timeout-minutes: 40
+        run: npm run validate:ci 2>&1 | tee "$RUNNER_TEMP/idaas-verify.log"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: validation-diagnostics
+          path: |
+            ${{ runner.temp }}/idaas-verify.log
+            ${{ runner.temp }}/idaas-ci-*/*
+          retention-days: 7

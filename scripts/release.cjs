@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {
+  archiveName,
   PUBLIC_SCOPE,
   PACKAGES,
   assert,
@@ -94,6 +95,7 @@ async function fetchUpstreams(pkg, directory, cwd, hooks = {}) {
     for (let attempt = 0; attempt < 21; attempt++) {
       metadata = published(name, version, cwd, execute);
       if (metadata) break;
+      assert(hooks.waitForUpstreams !== false, 'Unpublished upstream ' + name + '@' + version);
       assert(attempt < 20, 'Timed out waiting for upstream ' + name + '@' + version);
       (hooks.log || console.log)('Waiting for published upstream ' + name + '@' + version);
       await sleep(30000);
@@ -196,6 +198,9 @@ main().catch(error => { console.error(error.message); process.exitCode = 1; });
     consumer,
     CAPTURE,
   );
+  const example = path.join(consumer, 'node_modules', pkg.name, 'examples/initialize.ts');
+  assert(fs.existsSync(example), 'Candidate is missing examples/initialize.ts');
+  fs.copyFileSync(example, path.join(consumer, 'initialize.cts'));
   run(
     process.execPath,
     [path.join(consumer, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.json'],
@@ -226,8 +231,7 @@ main().catch(error => { console.error(error.message); process.exitCode = 1; });
   return { typescript: '4.7.4', nodeVersions: versions, commonjs: true, esm: true };
 }
 
-async function prepare(root, directory, env = process.env, hooks = {}) {
-  const context = tagContext(root, env, hooks.run || run);
+async function validateCandidate(root, pkg, directory, hooks = {}) {
   directory = path.resolve(directory);
   assert(
     directory !== root && !directory.startsWith(root + path.sep),
@@ -235,6 +239,7 @@ async function prepare(root, directory, env = process.env, hooks = {}) {
   );
   fs.mkdirSync(directory, { recursive: true });
   assert(fs.readdirSync(directory).length === 0, 'Release output directory must be empty');
+  const log = hooks.log || console.log;
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'idaas-tag-release-'));
   try {
     const work = path.join(temp, 'source');
@@ -251,41 +256,62 @@ async function prepare(root, directory, env = process.env, hooks = {}) {
       fs.mkdirSync(path.dirname(path.join(work, name)), { recursive: true });
       fs.copyFileSync(source, path.join(work, name));
     }
-    const dependencies = await fetchUpstreams(context.pkg, upstreams, work, hooks);
+    const dependencies = await fetchUpstreams(pkg, upstreams, work, hooks);
+    const lock = json(path.join(work, 'package-lock.json'));
+    for (const dep of dependencies) {
+      assert(
+        lock.packages?.['node_modules/' + dep.name]?.integrity === dep.integrity,
+        'Lockfile integrity mismatch for ' + dep.name + '@' + dep.version,
+      );
+      log('Verified upstream ' + dep.name + '@' + dep.version);
+    }
     stage(work, upstreams);
     npm(
       ['ci', '--ignore-scripts', '--no-audit', '--no-fund', '--registry=' + REGISTRY],
       work,
       CAPTURE,
     );
-    const verified = npm(['run', 'verify'], work, CAPTURE);
-    fs.writeFileSync(path.join(directory, 'verify.log'), verified);
+    log('Running package verification');
+    const logFile = path.join(directory, 'verify.log');
+    npm(['run', 'verify'], work, { logFile });
+    const verified = fs.readFileSync(logFile, 'utf8');
+    assert(/\b[1-9]\d* passing\b/.test(verified), 'No passing tests reported');
     const packed = JSON.parse(
       npm(['pack', '--ignore-scripts', '--json', '--pack-destination', directory], work, CAPTURE),
     )[0];
+    assert(
+      packed &&
+        typeof packed.filename === 'string' &&
+        packed.filename === archiveName(pkg.name, pkg.version),
+      'Unexpected candidate archive filename',
+    );
     const file = path.join(directory, packed.filename);
     checkArchive(file);
-    const compatibility = verifyConsumer(file, context.pkg, temp, upstreams);
-    assert(
-      tagContext(root, env).commit === context.commit,
-      'Release source changed during verification',
-    );
-    save(path.join(directory, 'manifest.json'), {
-      format: 1,
-      repo: context.repo,
-      name: context.pkg.name,
-      version: context.pkg.version,
-      tag: context.tag,
-      commit: context.commit,
-      file: packed.filename,
-      integrity: integrity(file),
-      dependencies,
-      compatibility,
-    });
-    console.log('Verified release candidate: ' + packed.filename);
+    const compatibility = verifyConsumer(file, pkg, temp, upstreams);
+    return { file: packed.filename, integrity: integrity(file), dependencies, compatibility };
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
+}
+
+async function prepare(root, directory, env = process.env, hooks = {}) {
+  const context = tagContext(root, env, hooks.run || run);
+  directory = path.resolve(directory);
+  const candidate = await validateCandidate(root, context.pkg, directory, hooks);
+  assert(
+    tagContext(root, env).commit === context.commit,
+    'Release source changed during verification',
+  );
+  save(path.join(directory, 'manifest.json'), {
+    format: 1,
+    repo: context.repo,
+    name: context.pkg.name,
+    version: context.pkg.version,
+    tag: context.tag,
+    commit: context.commit,
+    ...candidate,
+  });
+  console.log('Verified release candidate: ' + candidate.file);
 }
 
 function compareVersions(first, second) {
@@ -355,8 +381,7 @@ function publish(root, directory, env = process.env, hooks = {}) {
       manifest.version === context.pkg.version,
     'Release candidate does not match the verified tag and source',
   );
-  const expectedFile =
-    context.pkg.name.slice(1).replace('/', '-') + '-' + context.pkg.version + '.tgz';
+  const expectedFile = archiveName(context.pkg.name, context.pkg.version);
   assert(manifest.file === expectedFile, 'Invalid release candidate filename');
   const file = path.join(directory, expectedFile);
   assert(integrity(file) === manifest.integrity, 'Release candidate integrity mismatch');
@@ -414,6 +439,7 @@ module.exports = {
   published,
   fetchUpstreams,
   verifyConsumer,
+  validateCandidate,
   prepare,
   compareVersions,
   publishChannel,
