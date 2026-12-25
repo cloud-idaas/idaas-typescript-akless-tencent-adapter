@@ -2,11 +2,13 @@ import { CredentialException, type IDaaSException, isIDaaSException } from '@clo
 import {
   type AklessProviderOptions,
   AklessProviderBuilder,
-  CachedCloudCredentialProvider,
+  RoleCredentialProvider,
   type ExpiringCredential,
   credentialExpiration,
-  credentialString,
-} from '@cloud-idaas/pam-client-sdk';
+} from './credential-provider';
+import { credentialString } from './role-query';
+export type { AklessProviderOptions } from './credential-provider';
+export type { CloudAccountRoleAccessCredential, RoleCredentialSource } from './role-query';
 import { SDK_VERSION } from './sdk-version';
 
 /** Generic PAM STS snapshot; expiration is ISO 8601 and tmpSecret fields are renamed at the adapter boundary. */
@@ -42,7 +44,7 @@ export type COSGetAuthorization = (
 ) => void;
 /** COS callback created by an independent factory, with cleanup for the underlying provider. */
 export interface COSAuthorizationProvider extends COSGetAuthorization {
-  /** Closes owned PAM/HTTP resources, leaving the COS client and injected shared sources open. */
+  /** Closes owned HTTP resources, leaving the COS client and injected shared sources open. */
   close(): void;
 }
 /**
@@ -51,7 +53,7 @@ export interface COSAuthorizationProvider extends COSGetAuthorization {
  * independent STS snapshots. close releases only provider-owned resources; injected PAM, HTTP, and
  * machine credential sources remain caller-owned.
  */
-export class IDaaSPamTencentCloudCredentialsProvider extends CachedCloudCredentialProvider<TencentSessionCredentials> {
+export class IDaaSPamTencentCloudCredentialsProvider extends RoleCredentialProvider<TencentSessionCredentials> {
   /** @returns A configuration builder without I/O; STS retrieval starts on first use after build. */
   static builder(): AklessProviderBuilder<IDaaSPamTencentCloudCredentialsProvider> {
     return new AklessProviderBuilder(

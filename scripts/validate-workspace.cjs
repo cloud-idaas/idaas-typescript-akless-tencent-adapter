@@ -164,6 +164,16 @@ async function main() {
     );
   }
   if (args.target) {
+    run(
+      process.execPath,
+      [path.join(__dirname, 'validate-standalone.cjs'), artifactDir, path.join(root, 'standalone')],
+      path.join(root, 'workspace', args.target),
+    );
+    manifest.standalone = {
+      noPam: true,
+      typescript: '4.7.4',
+      nodeVersions: ['20.0.0', '22.0.0', '24.3.0'],
+    };
     save(path.join(root, 'manifest.json'), manifest);
     save(path.join(output, 'latest.json'), { manifest: path.join(root, 'manifest.json') });
     console.log(

@@ -1,6 +1,6 @@
 {
   "name": "@cloud-idaas/akless-tencent-adapter",
-  "version": "0.1.1-beta.0",
+  "version": "0.1.2-beta.0",
   "description": "IDaaS akless-tencent-adapter for TypeScript and JavaScript (Node.js)",
   "license": "Apache-2.0",
   "type": "commonjs",
@@ -45,7 +45,9 @@
     "prepublishOnly": "npm run release:check",
     "validate:repository": "node scripts/validate-workspace.cjs --target idaas-typescript-akless-tencent-adapter",
     "check:language": "node scripts/check-language.cjs",
-    "validate:ci": "node scripts/validate-ci.cjs"
+    "validate:ci": "node scripts/validate-ci.cjs",
+    "validate:standalone": "node scripts/validate-standalone.cjs",
+    "audit:deps": "npm audit --omit=dev --audit-level=low && npm audit --include=dev --audit-level=high"
   },
   "devDependencies": {
     "typescript": "5.9.3",
@@ -61,8 +63,7 @@
     "cos-nodejs-sdk-v5": "3.0.0"
   },
   "dependencies": {
-    "@cloud-idaas/core-sdk": "0.1.1-beta.0",
-    "@cloud-idaas/pam-client-sdk": "0.1.1-beta.0"
+    "@cloud-idaas/core-sdk": "0.1.2-beta.0"
   },
   "publishConfig": {
     "access": "public",
@@ -75,5 +76,10 @@
   "homepage": "https://github.com/cloud-idaas/idaas-typescript-akless-tencent-adapter#readme",
   "bugs": {
     "url": "https://github.com/cloud-idaas/idaas-typescript-akless-tencent-adapter/issues"
+  },
+  "overrides": {
+    "mocha": {
+      "serialize-javascript": "7.1.3"
+    }
   }
 }

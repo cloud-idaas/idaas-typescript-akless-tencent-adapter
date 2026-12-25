@@ -24,7 +24,7 @@ This directory is an independent Git repository. Run development commands from t
 
 Use Node.js 24 for development. Preserve support for Node.js 20, 22, and 24 and TypeScript 4.7 or later for consumers. CI uses npm 11.21.1; use the same version when reproducing CI or updating the lockfile.
 
-The checked-in lockfile requires matching package archives for `@cloud-idaas/core-sdk` and `@cloud-idaas/pam-client-sdk` before dependency installation. Obtain archives matching the versions in package.json from published packages or a supplied SDK build, then stage them:
+The lockfile pins Core to the published npm package. Only run the following step when testing a matching local Core archive:
 
 ```sh
 npm run bootstrap:deps -- /path/to/sdk-packages

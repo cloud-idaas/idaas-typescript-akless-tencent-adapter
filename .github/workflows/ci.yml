@@ -32,6 +32,8 @@ jobs:
           cache: npm
       - name: Pin npm
         run: npm install --global npm@11.21.1
+      - name: Audit locked dependencies
+        run: npm run audit:deps
       - name: Validate against published upstream packages
         timeout-minutes: 40
         run: npm run validate:ci 2>&1 | tee "$RUNNER_TEMP/idaas-verify.log"
