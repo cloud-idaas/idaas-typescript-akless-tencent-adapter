@@ -392,7 +392,9 @@ async function promoteLatest(pkg, root, execute, wait) {
     root,
   );
   let observed;
-  for (const delay of [0, 1000, 2000, 4000, 8000]) {
+  // npm can queue tag changes for several minutes. Retry reads only.
+  const delays = [0, 1000, 2000, 4000, 8000, 15000, ...Array(9).fill(30000)];
+  for (const delay of delays) {
     if (delay) await wait(delay);
     try {
       observed = readLatest();

@@ -313,6 +313,23 @@ describe('Automatic npm tag releases', () => {
     assert.equal(f.calls.filter((args) => args[1] === 'add').length, 1);
     assert.deepEqual(sleeps, [1000, 2000]);
   });
+  it('waits for asynchronous npm promotion without repeating either write', async () => {
+    const f = fixture({}, '0.1.2-beta.0');
+    const npm = f.hooks.npm;
+    let elapsed = 0;
+    f.hooks.sleep = (ms) => {
+      elapsed += ms;
+    };
+    f.hooks.npm = (args) => {
+      const result = npm(args);
+      if (args[1] === 'ls' && elapsed < 120000) return 'latest: 0.1.1-beta.0';
+      return result;
+    };
+    await release.publish(f.root, f.candidate, f.env, f.hooks);
+    assert.equal(elapsed, 120000);
+    assert.equal(f.calls.filter((args) => args[0] === 'publish').length, 1);
+    assert.equal(f.calls.filter((args) => args[1] === 'add').length, 1);
+  });
   it('fails when the new latest tag never becomes visible', async () => {
     const f = fixture();
     const sleeps = [];
@@ -328,7 +345,10 @@ describe('Automatic npm tag releases', () => {
       /Unable to verify latest/,
     );
     assert.equal(f.calls.filter((args) => args[1] === 'add').length, 1);
-    assert.deepEqual(sleeps, [1000, 2000, 4000, 8000]);
+    assert.equal(
+      sleeps.reduce((sum, ms) => sum + ms, 0),
+      300000,
+    );
   });
   it('rejects upstream packages changed after candidate validation', async () => {
     const f = fixture({ '@cloud-idaas/pam-client-sdk': '0.1.0-beta.1' });
